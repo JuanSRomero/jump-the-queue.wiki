@@ -1,4 +1,4 @@
-# ## ### DOCKERIZING JUMP THE QUEUE 
+# DOCKERIZING JUMP THE QUEUE 
 ## DOCKER FRONTEND
 First we need to create the Dockerfile in the angular folder, this will be needed to create the first image of frontend.
 For this particular case we will use the yarn package manager and nginx as reverseproxy.
@@ -14,7 +14,7 @@ After that, I specified the file to launch and exposed it on the port 8081. _Imp
 ***
 ## REVERSEPROXY
 ***
-###Reverseproxy commit: 
+### Reverseproxy commit: 
 -Removed the ports from the back and front services in the docker-compose.yml
 -Fixed the proxy_pass https from backend so that it can properly launch
 

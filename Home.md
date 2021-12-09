@@ -15,7 +15,7 @@ After that, I specified the file to launch and exposed it on the port 8081. _Imp
 ## REVERSEPROXY
 ***
 ### Reverseproxy commit: 
--Removed the ports from the back and front services in the docker-compose.yml
--Fixed the proxy_pass https from backend so that it can properly launch
+* Removed the ports from the back and front services in the docker-compose.yml
+* Fixed the proxy_pass https from backend so that it can properly launch
 
 Jenkins

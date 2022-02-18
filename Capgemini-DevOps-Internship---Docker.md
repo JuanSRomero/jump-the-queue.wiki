@@ -1,4 +1,5 @@
 # DOCKERIZING JUMP THE QUEUE 
+This part was my first ever interaction with Docker, where I learned to Dockerize images of different programming languages, like angular and java.
 ## DOCKERIZE FRONTEND
 First we need to create the Dockerfile in the angular folder, this will be needed to create the first image of frontend.
 For this particular case we will use the yarn package manager and nginx as reverseproxy.

@@ -67,8 +67,8 @@ This way you can launch the generated .war using the "-jar" command on the ENTRY
 After that, I specified the file to launch and exposed it on the port 8081. *Important: you have to specify the path of the .war after you copy it.
 
 ## REVERSE PROXY
-Inside the nginx folder I created 2 files, [the Dockerfile](https://github.com/JuanSRomero/jump-the-queue/blob/main/nginx/Dockerfile "Dockerfile") and the nignx.conf, the Dockerfile was quite simple, as just was needed to pull the nginx version, in this case: nginx:1.20-alpine.
-The complicated part came with the nginx.conf where I redirected the incoming requests to "/" to the proxy_pass "http://front:80/" and the ones for "api" to "http://back:8081/jumpthequeue/services/rest" this route can be found on the angular folder inside the production enviroment.
+Inside the nginx folder I created 2 files, [the Dockerfile](https://github.com/JuanSRomero/jump-the-queue/blob/main/nginx/Dockerfile "Dockerfile") and the [nignx.conf](https://github.com/JuanSRomero/jump-the-queue/blob/main/nginx/nignx.conf "nignx.conf"), the Dockerfile was quite simple, as just was needed to pull the nginx version, in this case: nginx:1.20-alpine.
+The complicated part came with the nginx.conf where I redirected the incoming requests to "/" to the proxy_pass "http://front:80/" and the ones for "/api" to "http://back:8081/jumpthequeue/services/rest" this route can be found on the angular folder inside the production enviroment.
 
 ## DOCKER COMPOSE
 I created the file "docker-compose.yml" to be able to build all the containers at the same time.

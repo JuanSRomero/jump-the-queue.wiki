@@ -4,7 +4,7 @@ This part was my first ever interaction with Docker, where I learned to Dockeriz
 First we need to create the Dockerfile in the angular folder, this will be needed to create the first image of frontend.
 For this particular case we will use the yarn package manager and nginx as reverseproxy.
 Other than using the yarn package manager, the implementation was quite similar as the other project I dockerized, Angular tour of heroes.
-### Code
+
 ```
 #Stage 1
 FROM node:12-alpine as node

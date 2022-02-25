@@ -9,7 +9,31 @@ Other than using the yarn package manager, the implementation was quite similar 
 FROM node:12-alpine as node
 LABEL name="frontend"
 ```
-
+The node js version I used was the 12-alpine, which is a lighter version of the 12 version. I named this image "frontend" with the command label.
+```
+RUN mkdir -p /app
+WORKDIR /app
+```
+I created a directory for the docker image to work in, and stablished it as the work directory, that means all the rest of commands will be the default location.
+```
+COPY package*.json /app
+```
+Next is needed to install the npm packages, but before we can do that is needed to copy the contents of the package.json (and possible package-lock.json, thats why I used the asterisk even though is not needed in this case) to ensure all the dependencies are installed.
+```
+RUN npm install yarn
+RUN yarn install
+```
+Usually this step wouldn't be necessary and you could just run a npm install comand, but I used the yarn package manager because in this case was not working so had to come with a solution.
+```
+COPY . /app
+RUN yarn build --configuration production
+```
+Next I copied the rest of the files inside the folder to the working folder. And finally I used the yarn build with the production flag so that it uses the production enviroment.
+```
+FROM nginx:1.20-alpine
+COPY --from=node /app/dist/angular /usr/share/nginx/html
+```
+Finally I used the reverse proxy nginx to be able to show the content of this image once I build the container.
 ## DOCKERIZE BACKEND
 This one was quite a bit more complicated.
 First, it was necessary to copy all of the files inside the folder "jtqj" to the working directory "app".

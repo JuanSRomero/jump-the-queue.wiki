@@ -121,7 +121,7 @@ networks:
 I also stablished a network so that the different containers can communicate with each other, called local_test, and it was type bridge.
 For each of the services was needed to specify how the image would be called and what was the path to each of the Dockerfiles. For the front services was needed to specify in which port it was shown, so obviously for the reverse proxy it was also needed  to specify the port where it displays and which services it links, in this case the ones called 'back' and 'front'.
 
-##Commits
+## Commits
 ### Reverse proxy commit: 
 * Removed the ports from the back and front services in the docker-compose.yml
 * Fixed the proxy_pass https from backend so that it can properly launch

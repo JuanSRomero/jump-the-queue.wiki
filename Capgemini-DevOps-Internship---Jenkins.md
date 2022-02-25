@@ -21,10 +21,12 @@ environment {
         jtqj_dir = 'java/jtqj'
         java_dir = 'java'
         src_dir = 'src'
+
         //Tools of jenkins
         sonarEnv = 'sonarqube' 
         sonarTool = 'sonarqube'
         dockerTool = 'docker'
+
         //Credentials inside of jenkins
         nexus_username =  credentials('nexus_username')
         nexus_repository = credentials('nexus_repository') 
@@ -33,3 +35,133 @@ environment {
     }
 ```
 In the enviroment I specified all the variables needed to the execution of the pipeline.
+```
+tools {
+        maven 'mvn'
+        nodejs 'NodeJs'
+    } 
+```
+Tools from jenkins used in the pipeline.
+
+After the declaration of tools and variables come the different stages in the jenkinsfile, where the code wil abe analized in parts.
+```
+stage('Install dependencies') {
+            steps {
+                dir(ang_dir){
+                    //sh 'yarn --network-timeout 100000'
+                    //sh 'yarn install'
+                    sh 'npm install'
+                }
+            }
+        }
+```
+First I had to declare the dir() where the commands would be launched. *This step will be used during every stage.
+For this part I used the yarn command in first instance (need to install it in jenkins tools), because thats how it worked in the Dockerfile, but to use yarn was also needed to stablish a network timeout of 100000 to make sure it wouldn't stop because of it. But after some tries the npm install also worked in jenkins and ended up using it because it was faster.
+
+```
+stage('Build frontend') {
+            steps {
+                dir(ang_dir){
+                    sh 'npm run build'
+                }
+            }
+        }
+```
+This one was quite simple, as it was just a variation of the Dockerfile I created.
+
+```
+stage('SonarQube Analysis Front') {
+            steps {
+                script {
+                    dir(ang_dir) {
+                        def scannerHome = tool sonarTool
+                        def props = readJSON file: 'package.json'
+                        withSonarQubeEnv(sonarEnv) {
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner -X \
+                                    -Dsonar.projectKey=${props.name} \
+                                    -Dsonar.projectName=${props.name} \
+                                    -Dsonar.projectVersion=${props.version} \
+                                    -Dsonar.sources=${src_dir}
+                            """
+                        }
+                    }
+                }
+            }
+        }
+```
+This was my first ever contact with SonarQube so had to learn exactly what it was and how to use it.
+Had to define the variable 'scannerHome', that was basically the sonarTool created in beforehand, also had to declare 'props' this was basically to be able to access the information inside the package.json.
+After that, I specified the use of the sonarqube tool from jenkins, and used the commands to launch sonar-scanner (-X to be able to see the debug version, which I needed to be able to see the first tries). The properties of the sonar project would be given through the 'props' created before, and the sources would be given using another of the enviroment variables. *Important= the dir variables work as a 'cd' so its needed to be careful with the path when you already are inside of another dir.
+
+```
+stage('Build backend') {
+            steps {
+                dir(jtqj_dir){
+                    sh 'mvn clean install -Dmaven.test.skip=true'
+                    }
+                }
+            
+        }
+```
+For the backend no dependencies were needed that weren't already on Jenkins preinstalled. So building the backend was as easy as running a mvn clean install with a flag that skips compiling the tests and does not run them, beacuse this will be done in the next stop.
+
+```
+stage('Test backend') {
+            steps {
+                dir(jtqj_dir){
+                    sh 'mvn clean test'
+                }
+            }
+        }  
+```
+In this stage the tests for the previous step will be done.
+
+```
+//This step won't be used, instead Sonarqube analysis Back New will be used
+stage('SonarQube Analysis Back') {
+            steps{
+                script{
+                    dir(jtqj_dir){
+                        withSonarQubeEnv(sonarEnv) {
+                            sh "mvn sonar:sonar -e -X -Dsonar.projectKey=jtq_java \
+                                    -Dsonar.projectName=jtq_java \
+                                    -Dsonar.sources=${main_dir} \
+                                    -Dsonar.tests=${test_dir} \
+                                    -Dsonar.dependencyCheck.reportPath=../../dependency-check-report.xml"
+                        }
+                    }
+                }
+            }
+        }
+```
+For this test I used a variation of the previous SonarQube used for Angular, using the same tool from jenkins, but there was a mistake, when you try to declare the sources and the tests it will try to run the tests twice and it will give an error stopping the exectution. So the solution was to just run the test inside the java/jtqj
+
+```
+stage('SonarQube Analysis Back New') {
+            steps{
+                script{
+                    dir(jtqj_dir){
+                        withSonarQubeEnv(sonarEnv) {
+                            sh "mvn sonar:sonar -Dsonar.dependencyCheck.reportPath=../../dependency-check-report.xml"
+                        }
+                    }
+                }
+            }
+        }
+```
+Using this I was able to run the sonarqube without problems.
+
+Finally we arrived to the last step, creating the Docker Images of both the frontend and backend. For this was also needed to install Docker inside the jenkins container using a tool inside jenkins, but it was giving problems.
+
+```
+stage('Initialize docker'){
+            steps{
+                script {
+                    def dockerHome = tool dockerTool
+                    //env.PATH = "${dockerHome}/bin:${env.PATH}"
+                }
+            }
+        }
+```
+To be able to use the tool was needed to initialize it, but as I said it was giving problems, so changed the approach and instead I installed docker inside the jenkins container in beforehand. As can be seen in the [jenkins Dockerfile](https://github.com/JuanSRomero/jenkins-data/Dockerfile).

@@ -37,3 +37,10 @@ spec:
         - containerPort: 80
         
 ```
+
+To find wich version of the api to use you have to use the following command 
+``` bash
+$ kubectl api-versions | grep -E "^apps/"
+```
+After it you have to define the name of the pod for simplicity reasons, then it is needed to specify the container that will be used by the pod, to be able to try new technologies I used DockerHub instead of nexus, and the image would be always pulled to ensure that the image ain't from a stored version and the pod would be exposed in the port 80 for the frontend and the 8081 for the backend (specified in the build Dockerfile).
+

@@ -1,12 +1,19 @@
 # CREATING A JENKINS PIPELINE
 ## Installing Jenkins
-For the Jenkins installation the best idea was to create a docker-compose, even though for the moment Jenkins was the only container, in the future more would be needed. The installation was quite simple, as you can pull directly the image of Jenkins, but, on the docker-compose I stablished a volume, called jenkins_home, to be able to store the information needed from every use, that copied the information from the folder jenkins_home inside of the container. For the creation of this pipeline were used 
+For the Jenkins installation the best idea was to create a [docker-compose.yml](https://github.com/JuanSRomero/jenkins-data/blob/main/docker-compose.yml), even though for the moment Jenkins was the only container, in the future more would be needed. The installation was quite simple, as you can pull directly the image of Jenkins, but, on the docker-compose I stablished a volume, called jenkins_home, to be able to store the information needed from every use, that copied the information from the folder jenkins_home inside of the container. For the creation of this pipeline were used various plugins that won't be listed.
+
+## Installing SonarQube
+For the creation of the SonarQube that was specified inside of the docker-compose.yml was also needed to run a command to be able to launch it.
+```
+sudo sysctl -w vm.max_map-count=262144
+``` 
+In my case I installed Windows terminal and also ubuntu to be able to launch linux commands in my windows computer. This command was needed because otherwise the container would not be able to launch.
 
 ### Access Jenkins Password
 To be able to access the password for the first time installation you have to look for the password inside the container using the command: docker exec -it bin/bash
 
 ## Creating the pipeline
-I'll divide the Pipeline information in diverse parts to make it a lighter text.
+I'll divide the Pipeline information in diverse parts to make it an easier read.
 
 ### 1: Webhook
 One of the most important things in a pipeline is to be able to guarantee the CICD, so its important that the pipeline triggers every time someone tries to push to the repository, in this case, mine.
@@ -164,4 +171,53 @@ stage('Initialize docker'){
             }
         }
 ```
-To be able to use the tool was needed to initialize it, but as I said it was giving problems, so changed the approach and instead I installed docker inside the jenkins container in beforehand. As can be seen in the [jenkins Dockerfile](https://github.com/JuanSRomero/jenkins-data/Dockerfile).
+To be able to use the tool was needed to initialize it, but as I said it was giving problems, so changed the approach and instead I installed docker inside the jenkins container in beforehand. As can be seen in the [jenkins Dockerfile](https://github.com/JuanSRomero/jenkins-data/blob/main/Dockerfile).
+
+```
+stage('Building image backend') {
+            steps{
+                script {
+                    dir(java_dir){
+                        sh 'docker build -t "backend" .'
+                    }
+                }
+            }
+        }
+```
+```
+stage('Building image frontend') {
+            steps{
+                script {
+                    dir(ang_dir){
+                        sh 'docker build -t "frontend" .'
+                    }
+                }
+            }
+        }
+```
+Once the docker is installed its easy to build the image, just use the commands as if it were a powershell for example, for both backend and frontend.
+
+Finally to upload it to our nexus created in the [docker-compose.yml](https://github.com/JuanSRomero/jenkins-data/blob/main/docker-compose.yml).
+```
+stage('Uploading backend to Nexus') {
+            steps{  
+                script {
+                    sh " docker login -u $nexus_username -p $nexus_password 127.0.0.1:8082 "
+                    sh " docker tag backend 127.0.0.1:8082/repository/repo:backend"
+                    sh " docker push 127.0.0.1:8082/repository/repo:backend"
+                    }
+                }
+            }
+```
+```
+stage('Uploading frontend to Nexus') {
+            steps{  
+                script {
+                    sh " docker login -u $nexus_username -p $nexus_password 127.0.0.1:8082 "
+                    sh " docker tag frontend 127.0.0.1:8082/repository/repo:frontend"
+                    sh " docker push 127.0.0.1:8082/repository/repo:frontend"
+                    }
+                }
+            } 
+```
+To be able to upload it to the nexus first is needed to login inside the nexus, to do this I used the jenkins credentials, after this is done is needed to tag the image with the link to the repository specifiying wich version is used and then pushing it. *This can also be done to dockerHub instead of nexus changing the link of the repository.

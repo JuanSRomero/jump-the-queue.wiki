@@ -10,7 +10,7 @@ Other than using the yarn package manager, the implementation was quite similar 
 FROM node:12-alpine as node
 LABEL name="frontend"
 ```
-First I declared that this was the stage 1, the node js version I used was the 12-alpine, which is a lighter version of the 12 version. I named this image "frontend" with the command label.
+First I declared that this was the stage 1, the node js version I used was the 12-alpine, which is a lighter version of the 12 version. 
 ```
 RUN mkdir -p /app
 WORKDIR /app
@@ -72,8 +72,56 @@ The complicated part came with the nginx.conf where I redirected the incoming re
 
 ## DOCKER COMPOSE
 I created the file "docker-compose.yml" to be able to build all the containers at the same time.
-It was needed to specify the image needed to deploy the containers, where to find these Dockerfiles for each of the services created: back, front and reverse-proxy. I also stablished a network so that the different containers can communicate with each other, called local_test, and it was type bridge.
-For the reverse proxy it was also needed  to specify the port where it displays and which containers it links, in this case the ones called 'back' and 'front'.
+```
+version: "3.9"
+services: 
+```
+The services will be:
+```
+  front:
+    container_name: frontend
+    image: jtqfrontend
+    build: angular/
+    ports: 
+      - "80:80"
+    networks: 
+      - local_test
+```
+For the angular part
+```
+back:
+    container_name: backend
+    image: jtqbackend
+    build: java/
+    networks: 
+      - local_test
+```
+For the java part.
+And
+```
+reverseproxy:
+    container_name: reverse_proxy
+    image: reverseproxy
+    build: nginx/
+    ports:
+     - 80:80
+    links: 
+     - front
+     - back
+    networks: 
+     - local_test
+```
+For the reverse proxy.
+
+```
+networks:
+  local_test: 
+    driver: bridge
+```
+I also stablished a network so that the different containers can communicate with each other, called local_test, and it was type bridge.
+For each of the services was needed to specify how the image would be called and what was the path to each of the Dockerfiles. For the front services was needed to specify in which port it was shown, so obviously for the reverse proxy it was also needed  to specify the port where it displays and which services it links, in this case the ones called 'back' and 'front'.
+
+##Commits
 ### Reverse proxy commit: 
 * Removed the ports from the back and front services in the docker-compose.yml
 * Fixed the proxy_pass https from backend so that it can properly launch
